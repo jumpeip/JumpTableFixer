@@ -24,21 +24,27 @@ public class JtSurvey extends GhidraScript {
 			fs.put(f.getEntryPoint(), f);
 		}
 		List<String> lines = Collections.synchronizedList(new ArrayList<>());
-		DecompilerCallback<Void> cb = new DecompilerCallback<>(currentProgram, d -> d.toggleCCode(true)) {
+		DecompilerCallback<Void> cb = new DecompilerCallback<>(currentProgram, d -> {
+			d.toggleCCode(true);
+			DecompileOptions o = new DecompileOptions();        // as in the GUI: without them some switches are not recovered
+			o.grabFromProgram(currentProgram);
+			d.setOptions(o);
+		}) {
 			public Void process(DecompileResults r, TaskMonitor m) {
 				HighFunction h = r.getHighFunction();
 				if (h == null) { lines.add("FAIL\t" + r.getFunction().getEntryPoint() + "\t" + r.getErrorMessage()); return null; }
 				String c = r.getDecompiledFunction() == null ? "" : r.getDecompiledFunction().getC();
 				for (Iterator<PcodeOpAST> it = h.getPcodeOps(); it.hasNext();) {
 					PcodeOp op = it.next();
-					if (op.getOpcode() != PcodeOp.CALLIND) continue;
+					boolean known = op.getOpcode() == PcodeOp.CALL;       // jump to an import: right code, but the warning stays
+					if (op.getOpcode() != PcodeOp.CALLIND && !known) continue;
 					Address a = op.getSeqnum().getTarget();
 					Instruction i = currentProgram.getListing().getInstructionAt(a);
-					if (i == null || !i.getFlowType().isJump()) continue;
+					if (i == null || !i.getFlowType().isJump() || known && !i.getFlowType().isComputed()) continue;
 					StringBuilder ctx = new StringBuilder();
 					Instruction p = i;
 					for (int k = 0; k < 9 && p != null; k++) { ctx.insert(0, p + " ; "); p = p.getPrevious(); }
-					lines.add("JMP\t" + a + "\t" + r.getFunction().getName() + "\t" + c.contains("Too many branches") + "\t" + ctx);
+					lines.add((known ? "IMPORT\t" : "JMP\t") + a + "\t" + r.getFunction().getName() + "\t" + c.contains("Too many branches") + "\t" + ctx);
 				}
 				return null;
 			}

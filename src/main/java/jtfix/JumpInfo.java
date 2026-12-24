@@ -15,7 +15,7 @@ final class JumpInfo {
 	final Address jump;
 	Kind kind = Kind.OTHER;
 	Set<Long> constants;            // CONSTANTS: every value the target can have
-	long pointer;                   // POINTER: the fixed address the target is read from
+	long pointer;                   // POINTER: the fixed address the target is read from, 0 if not needed
 	// TABLE: target = targetBase + targetScale * load(tableBase + stride * index)
 	long tableBase, stride, targetBase, targetScale;
 	int entrySize;
@@ -32,7 +32,9 @@ final class JumpInfo {
 	JumpInfo(Function function, PcodeOp op) {
 		this.function = function;
 		this.jump = op.getSeqnum().getTarget();
-		analyze(op);
+		// Already a direct call: the decompiler knows the (imported) function behind the pointer
+		if (op.getOpcode() == PcodeOp.CALL) kind = Kind.POINTER;
+		else analyze(op);
 	}
 
 	boolean bounded() {

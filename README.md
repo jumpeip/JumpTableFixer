@@ -15,7 +15,7 @@ The decompiler prints this for every indirect jump it cannot follow, whatever th
 | **Known target.** Delphi 10.4 and later end a `finally` block with `PUSH next` ... `POP EAX; JMP EAX`. Without the target, the rest of the function is missing. | Continues at the target |
 | **Jump table** without a bounds check the decompiler understands, or with more than 1024 entries | Reads the entries from memory and sets a switch override |
 | **Tail call**: the stack is back where it was at the start of the function | Flow override `CALL_RETURN` |
-| **Pointer in memory**, such as `JMP [import]` | Flow override `CALL_RETURN` |
+| **Pointer in memory**, such as `JMP [import]`. The decompiler often shows the right call but keeps the warning. | Flow override `CALL_RETURN` |
 | Anything else (for example a changed stack pointer) | Leaves it alone and sets a bookmark |
 
 Every change is checked by decompiling the function again. It is taken back if the jump is still open or the function
@@ -62,6 +62,12 @@ Unrecovered jumps, counted before and after by a separate script:
 | Delphi 12, x86 | 946 | 3 |
 | Older Delphi compiler (`ddc.exe`), x86 | 7 | 2 |
 | Delphi 10.4, x64 (delay loading, stack switch) | 4 | 4 |
+| Windows 11 system files, x64 (`cmd`, `notepad`, `findstr`, `robocopy`, `msvcrt`, `jscript`) | 99 | 7 |
+| Windows 11 system files, x86 (`cmd`, `msvcrt`, `vbscript`) | 23 | 4 |
+| Go, x64 and x86 (4 programs) | 14 | 10 |
+
+In the Windows files nearly all were jumps to an imported function at the end of a function: the code was already right, only
+the warning goes away. What is left there and in Go switches stacks or is a jump helper of the runtime.
 
 In `test/src/tables.c`, built with MSVC for x86 and x64, optimized and not, every table was read with its real size
 (6 to 1500 entries). A full analysis of the Delphi 10.4 program took 477 instead of 322 seconds.

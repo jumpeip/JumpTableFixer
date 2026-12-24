@@ -235,7 +235,8 @@ public class JumpFixer {
 		for (Iterator<PcodeOpAST> it = h.getPcodeOps(); it.hasNext();) {
 			PcodeOp op = it.next();
 			Address a = op.getSeqnum().getTarget();
-			if (op.getOpcode() != PcodeOp.CALLIND || !v.open.contains(a) || !seen.add(a)) continue;
+			if (op.getOpcode() != PcodeOp.CALLIND && op.getOpcode() != PcodeOp.CALL) continue;
+			if (!v.open.contains(a) || !seen.add(a)) continue;
 			if (r.getFunction().getBody().contains(a)) v.jumps.add(new JumpInfo(r.getFunction(), op));
 			else if (program.getFunctionManager().getFunctionContaining(a) == null) v.outside = true;
 		}
